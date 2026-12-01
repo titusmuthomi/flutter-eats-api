@@ -1,6 +1,9 @@
 const express = require('express');
 const { createStore, safeRating } = require('./store');
 const { validateRecipe } = require('./validate');
+const { requestLogger, rateLimiter } = require('./middleware');
+const { loadConfig } = require('./config');
+const openapi = require('./openapi');
 
 class HttpError extends Error {
   constructor(status, message, details) { super(message); this.status = status; this.details = details; }
@@ -60,9 +63,11 @@ function query(list, q) {
   return out;
 }
 
-function createApp(store = createStore()) {
+function createApp(store = createStore(), config = loadConfig({})) {
   const app = express();
   app.disable('x-powered-by');
+  if (config.logRequests) app.use(requestLogger());
+  if (config.rateLimitMax > 0) app.use(rateLimiter({ max: config.rateLimitMax, windowMs: config.rateLimitWindowMs }));
 
   // CORS
   app.use((req, res, next) => {
@@ -72,7 +77,9 @@ function createApp(store = createStore()) {
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
   });
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: config.bodyLimit }));
+
+  app.get('/openapi.json', (req, res) => res.json(openapi));
 
   app.get('/health', (req, res) => res.json({ status: 'ok', recipes: store.all().length }));
 

@@ -2,11 +2,16 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp } = require('../app');
 const { createStore } = require('../store');
+const { loadConfig } = require('../config');
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+const { rateLimiter } = require('../middleware');
 
 let server, base;
 const store = createStore();
 before(async () => {
-  server = createApp(store).listen(0);
+  server = createApp(store, { ...loadConfig({}), logRequests: false, rateLimitMax: 0 }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -125,4 +130,53 @@ test('CORS headers and preflight', async () => {
   assert.equal(res.status, 204);
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
   assert.match(res.headers.get('access-control-allow-methods'), /DELETE/);
+});
+
+test('openapi document is served', async () => {
+  const { res, body } = await call('/openapi.json');
+  assert.equal(res.status, 200);
+  assert.equal(body.openapi, '3.0.3');
+  assert.ok(body.paths['/recipes/{id}']);
+});
+
+test('file persistence survives a restart', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'eats-')), 'data.json');
+  const a = createStore(undefined, { file });
+  const rec = a.create({ ...valid, category: 'x', ingredients: [] });
+  a.remove('1');
+  const b = createStore(undefined, { file });
+  assert.ok(b.get(rec.id));
+  assert.equal(b.get('1'), undefined);
+  assert.equal(b.all().length, 20);
+  fs.rmSync(path.dirname(file), { recursive: true });
+});
+
+test('config reads env with defaults', () => {
+  const d = loadConfig({});
+  assert.equal(d.port, 3000);
+  assert.equal(d.rateLimitMax, 100);
+  const c = loadConfig({ PORT: '8080', DATA_FILE: 'x.json', RATE_LIMIT_MAX: '5', LOG_REQUESTS: 'false' });
+  assert.deepEqual([c.port, c.dataFile, c.rateLimitMax, c.logRequests], [8080, 'x.json', 5, false]);
+});
+
+test('rate limiter returns 429 with headers after the limit', async () => {
+  const express = require('express');
+  const app = express();
+  app.use(rateLimiter({ max: 2, windowMs: 60000 }));
+  app.get('/', (req, res) => res.send('ok'));
+  const s = app.listen(0);
+  await new Promise((r) => s.once('listening', r));
+  const url = `http://127.0.0.1:${s.address().port}/`;
+  const codes = [];
+  let last;
+  for (let i = 0; i < 3; i++) { last = await fetch(url); codes.push(last.status); }
+  s.close();
+  assert.deepEqual(codes, [200, 200, 429]);
+  assert.ok(last.headers.get('retry-after'));
+  assert.equal(last.headers.get('x-ratelimit-remaining'), '0');
+});
+
+test('PUT/PATCH reject unknown ids before validating and 404 on missing', async () => {
+  const { res } = await call('/recipes/zzz', { method: 'PATCH', body: { rating: 1.5 } });
+  assert.equal(res.status, 404);
 });
