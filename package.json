@@ -1,7 +1,9 @@
 {
   "name": "flutter-eats-api",
   "version": "1.0.0",
-  "description": "Flutter Eats API",
+  "description": "Express recipes API for the flutter_eats app: REST /recipes CRUD with search, filtering and pagination, plus a Yummly-compatible /feeds/list feed",
+  "keywords": ["recipes", "express", "flutter", "api"],
+  "engines": { "node": ">=18" },
   "main": "server.js",
   "scripts": { "start": "node server.js", "test": "node --test test/*.test.js" },
   "dependencies": { "express": "^4.19.2" },

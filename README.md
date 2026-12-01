@@ -94,3 +94,19 @@ recipe or route, 413 body over 100kb, 500 unexpected.
 ### CORS
 
 All origins allowed; `OPTIONS` preflight returns 204.
+
+## Project layout
+
+- `server.js` - starts the HTTP server (reads `PORT`).
+- `app.js` - Express app: routes, query parsing, CORS, error handler (`createApp(store)`).
+- `store.js` - in-memory recipe store seeded from `seed.js`.
+- `validate.js` - request body validation.
+- `seed.js` - 20 seed recipes.
+- `test/api.test.js` - integration tests (`npm test`, Node 18+; uses built-in `fetch`).
+
+## Status and limitations
+
+All endpoints above are implemented; there are no stubs or open TODOs. Storage is
+deliberately in-memory (data resets on restart) and there is no authentication, to
+keep the project dependency-light. Seed image URLs point at Unsplash and need internet
+access to display.

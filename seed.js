@@ -1,6 +1,7 @@
 // Seed recipes. Ratings in the feed must be non-integer: the Flutter app casts
 // to double, and Dart's jsonDecode turns "4" into an int, which would throw.
-// (The store/feed layer nudges whole-number ratings by 0.01 for that reason.)
+// (The /feeds/list serializer nudges whole-number ratings by 0.01 for that reason;
+// /recipes returns ratings unchanged.)
 const img = (id) => `https://images.unsplash.com/${id}?w=800`;
 const r = (name, category, rating, totalTime, ingredients, image) => ({
   name, category, rating, totalTime, ingredients, image: img(image),

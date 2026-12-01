@@ -1,7 +1,7 @@
 const seed = require('./seed');
 const crypto = require('crypto');
 
-// Whole-number ratings would decode as int in Dart and break `as double`.
+// Used only by /feeds/list: whole-number ratings would decode as int in Dart and break `as double`.
 const safeRating = (n) => (Number.isInteger(n) ? n + 0.01 : n);
 
 function createStore(initial = seed) {
