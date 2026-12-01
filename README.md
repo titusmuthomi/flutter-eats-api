@@ -95,9 +95,14 @@ Accepts `q` (name/ingredient search), optional `sort` and `limit`. Returns:
 The app casts `rating` to `double`, and Dart decodes `4` as an int, so whole-number
 ratings are emitted as e.g. `5.01` in this feed (the `/recipes` API returns them unchanged).
 
-To use it from the app, replace the `Uri.https('yummly2.p.rapidapi.com', ...)` call in
-`lib/models/recipe.api.dart` with `Uri.http('10.0.2.2:3000', '/feeds/list', {'q': 'chicken soup'})`
-(`10.0.2.2` is the host machine from the Android emulator). The RapidAPI headers can be dropped.
+To use it from the `flutter_eats` app, set the `API_BASE_URL` define to this server
+(no code change needed). `10.0.2.2` is the host machine from the Android emulator:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
+```
+
+The app sends RapidAPI headers only when the base URL is a RapidAPI host, so none are sent here.
 
 ### Errors
 
