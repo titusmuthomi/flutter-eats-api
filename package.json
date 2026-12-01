@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Flutter Eats API",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
+  "scripts": { "start": "node server.js", "test": "node --test test/*.test.js" },
   "dependencies": { "express": "^4.19.2" },
   "license": "MIT"
 }
